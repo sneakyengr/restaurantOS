@@ -1,0 +1,312 @@
+{% extends "restaurant/base.html" %}
+
+{% block title %}End of Shift — RestaurantOS{% endblock %}
+
+{% block nav_actions %}
+  <a href="/" class="btn btn-ghost btn-sm">← Back to POS</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .eos-layout {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+  .eos-header {
+    margin-bottom: 40px;
+  }
+  .eos-header h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    color: var(--cream);
+    line-height: 1.1;
+  }
+  .eos-header p {
+    color: var(--muted);
+    margin-top: 8px;
+  }
+
+  /* Summary stat cards */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    animation: fadeUp 0.3s ease both;
+  }
+  .stat-card:nth-child(1) { animation-delay: 0.05s; }
+  .stat-card:nth-child(2) { animation-delay: 0.10s; }
+  .stat-card:nth-child(3) { animation-delay: 0.15s; }
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-family: var(--font-mono);
+    margin-bottom: 8px;
+  }
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--amber);
+    line-height: 1;
+  }
+  .stat-value.big { font-size: 2.4rem; }
+
+  /* Staff table */
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    color: var(--cream);
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .staff-table {
+    width: 100%;
+    border-collapse: collapse;
+    animation: fadeUp 0.4s ease both;
+    animation-delay: 0.2s;
+  }
+  .staff-table th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    padding: 0 16px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .staff-table th:last-child { text-align: right; }
+  .staff-table td {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .staff-table tr:last-child td { border-bottom: none; }
+  .staff-table tr:hover td { background: var(--card); }
+  .staff-row-name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .staff-avatar-sm {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--amber-dim), var(--amber));
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: 1rem;
+    color: #0f0e0c;
+    flex-shrink: 0;
+  }
+  .staff-name-text { font-weight: 600; color: var(--cream); }
+  .revenue-cell {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--amber);
+    text-align: right;
+  }
+  .num-cell {
+    font-family: var(--font-mono);
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+
+  /* Revenue bar */
+  .revenue-bar-container {
+    width: 120px;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .revenue-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber-dim), var(--amber));
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+
+  /* Close shift */
+  .close-section {
+    margin-top: 48px;
+    padding: 32px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    text-align: center;
+    animation: fadeUp 0.4s ease both;
+    animation-delay: 0.35s;
+  }
+  .close-section h3 {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    color: var(--cream);
+    margin-bottom: 8px;
+  }
+  .close-section p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 24px;
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Past shifts */
+  .past-shifts { margin-top: 48px; }
+  .past-shift-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .past-shift-name { font-weight: 600; color: var(--text); }
+  .past-shift-date { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .past-shift-rev { font-family: var(--font-mono); font-weight: 700; color: var(--success); }
+
+  .no-shift-msg {
+    background: var(--card);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 48px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .no-shift-msg h3 { font-family: var(--font-display); font-size: 1.5rem; color: var(--cream); margin-bottom: 8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="eos-layout">
+
+  <div class="eos-header fade-up">
+    <h1>End of Shift Summary</h1>
+    {% if active_shift %}
+      <p>Current shift: <strong style="color:var(--amber)">{{ active_shift.name }}</strong>
+        — started {{ active_shift.opened_at|date:"H:i, N j" }}</p>
+    {% endif %}
+  </div>
+
+  {% if active_shift %}
+
+    <!-- Stats -->
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-label">Total Revenue</div>
+        <div class="stat-value big">${{ total_revenue|floatformat:2 }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Orders Taken</div>
+        <div class="stat-value">{{ total_orders }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Staff Active</div>
+        <div class="stat-value">{{ staff_summary|length }}</div>
+      </div>
+    </div>
+
+    <!-- Per Staff Revenue -->
+    <h2 class="section-title">💰 Revenue by Staff</h2>
+
+    {% if staff_summary %}
+    {% with max_rev=staff_summary.0.revenue %}
+    <table class="staff-table">
+      <thead>
+        <tr>
+          <th>Staff Member</th>
+          <th>Orders</th>
+          <th>Items Sold</th>
+          <th>Performance</th>
+          <th>Revenue</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in staff_summary %}
+        <tr>
+          <td>
+            <div class="staff-row-name">
+              <div class="staff-avatar-sm">{{ row.staff.name.0|upper }}</div>
+              <span class="staff-name-text">{{ row.staff.name }}</span>
+            </div>
+          </td>
+          <td class="num-cell">{{ row.orders }}</td>
+          <td class="num-cell">{{ row.items_sold }}</td>
+          <td>
+            <div class="revenue-bar-container">
+              <div class="revenue-bar"
+                   style="width: {% widthratio row.revenue max_rev 100 %}%"></div>
+            </div>
+          </td>
+          <td class="revenue-cell">${{ row.revenue|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endwith %}
+    {% else %}
+      <p style="color:var(--muted);font-size:0.9rem;padding:20px 0">
+        No orders taken this shift yet.
+      </p>
+    {% endif %}
+
+    <!-- Close Shift -->
+    <div class="close-section">
+      <h3>Ready to close the shift?</h3>
+      <p>This will finalize all open orders and save the report. This action cannot be undone.</p>
+      <form method="post" action="/close-shift/"
+            onsubmit="return confirm('Close shift and finalize all orders?')">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-lg">
+          🔒 Close Shift & Finalize
+        </button>
+      </form>
+    </div>
+
+  {% else %}
+    <div class="no-shift-msg fade-up">
+      <h3>No Active Shift</h3>
+      <p>Start a new shift from the POS home screen to begin tracking orders.</p>
+      <a href="/" class="btn btn-primary mt-2">← Back to POS</a>
+    </div>
+  {% endif %}
+
+  <!-- Past Shifts -->
+  {% if past_shifts %}
+  <div class="past-shifts fade-up">
+    <h2 class="section-title" style="margin-top:0">📋 Past Shifts</h2>
+    {% for shift in past_shifts %}
+    <div class="past-shift-row">
+      <div>
+        <div class="past-shift-name">{{ shift.name }}</div>
+        <div class="past-shift-date">
+          Closed {{ shift.closed_at|date:"N j, Y — H:i" }}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px">
+        <span class="badge badge-muted">{{ shift.orders.count }} orders</span>
+        <span class="past-shift-rev">${{ shift.total_revenue|floatformat:2 }}</span>
+        <a href="/shift/{{ shift.pk }}/report/" class="btn btn-ghost btn-sm">View →</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

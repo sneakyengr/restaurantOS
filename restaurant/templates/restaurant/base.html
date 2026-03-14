@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}RestaurantOS{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    /* ── Design Tokens ─────────────────────────────────── */
+    :root {
+      --bg:        #0f0e0c;
+      --surface:   #1a1916;
+      --card:      #211f1b;
+      --border:    #2e2c27;
+      --amber:     #e8a020;
+      --amber-dim: #a06c10;
+      --cream:     #f0e8d4;
+      --muted:     #7a7060;
+      --success:   #4caf6e;
+      --danger:    #e05050;
+      --text:      #e8e0d0;
+      --radius:    12px;
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-mono:    'DM Mono', 'Courier New', monospace;
+      --font-body:    'DM Sans', system-ui, sans-serif;
+    }
+
+    /* ── Reset ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    a { color: var(--amber); text-decoration: none; }
+    a:hover { color: var(--cream); }
+    img { max-width: 100%; display: block; }
+
+    /* ── Scrollbar ─────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ── Navigation ────────────────────────────────────── */
+    .nav {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 60px;
+      backdrop-filter: blur(8px);
+    }
+    .nav-brand {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      color: var(--amber);
+      letter-spacing: 0.02em;
+    }
+    .nav-brand span { color: var(--muted); font-size: 0.9rem; font-family: var(--font-body); margin-left: 8px; }
+    .nav-actions { display: flex; gap: 12px; align-items: center; }
+
+    /* ── Buttons ───────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--amber); color: #0f0e0c;
+      border-color: var(--amber);
+    }
+    .btn-primary:hover { background: #f5b030; color: #0f0e0c; }
+    .btn-ghost {
+      background: transparent; color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover { background: var(--card); border-color: var(--muted); }
+    .btn-danger {
+      background: transparent; color: var(--danger);
+      border-color: var(--danger);
+    }
+    .btn-danger:hover { background: var(--danger); color: white; }
+    .btn-success {
+      background: var(--success); color: white;
+    }
+    .btn-success:hover { background: #3da05e; }
+    .btn-lg { padding: 12px 28px; font-size: 1rem; border-radius: 10px; }
+    .btn-sm { padding: 5px 12px; font-size: 0.8rem; }
+
+    /* ── Cards ─────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .card-body { padding: 20px; }
+
+    /* ── Containers ────────────────────────────────────── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+    .page-body { padding: 32px 0; }
+
+    /* ── Messages ──────────────────────────────────────── */
+    .messages { padding: 0 24px; margin-top: 12px; }
+    .message {
+      padding: 10px 16px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 0.875rem;
+      border-left: 3px solid var(--amber);
+      background: color-mix(in srgb, var(--amber) 10%, var(--card));
+    }
+
+    /* ── Badges ────────────────────────────────────────── */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      font-weight: 500;
+    }
+    .badge-amber { background: color-mix(in srgb, var(--amber) 20%, transparent); color: var(--amber); }
+    .badge-success { background: color-mix(in srgb, var(--success) 20%, transparent); color: var(--success); }
+    .badge-muted { background: var(--border); color: var(--muted); }
+
+    /* ── Divider ───────────────────────────────────────── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+    /* ── Utility ───────────────────────────────────────── */
+    .text-muted { color: var(--muted); }
+    .text-amber { color: var(--amber); }
+    .text-mono  { font-family: var(--font-mono); }
+    .text-sm    { font-size: 0.875rem; }
+    .text-xs    { font-size: 0.75rem; }
+    .fw-bold    { font-weight: 700; }
+    .mt-1 { margin-top: 8px; }
+    .mt-2 { margin-top: 16px; }
+    .mt-3 { margin-top: 24px; }
+    .mb-1 { margin-bottom: 8px; }
+    .mb-2 { margin-bottom: 16px; }
+
+    /* ── Animate in ────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.3s ease both; }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <nav class="nav">
+    <a href="/" class="nav-brand">
+      🍽 RestaurantOS
+      {% block nav_subtitle %}<span>Point of Sale</span>{% endblock %}
+    </a>
+    <div class="nav-actions">
+      {% block nav_actions %}
+        <a href="/manager/" class="btn btn-ghost btn-sm">Manager View</a>
+        <a href="/end-of-shift/" class="btn btn-ghost btn-sm">End of Shift</a>
+      {% endblock %}
+    </div>
+  </nav>
+
+  {% if messages %}
+  <div class="messages">
+    {% for message in messages %}
+      <div class="message fade-up">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

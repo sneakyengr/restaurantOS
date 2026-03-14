@@ -1,0 +1,85 @@
+{% extends "restaurant/base.html" %}
+{% block title %}Shift Report — {{ shift.name }}{% endblock %}
+{% block nav_actions %}
+  <a href="/end-of-shift/" class="btn btn-ghost btn-sm">← All Shifts</a>
+{% endblock %}
+{% block extra_css %}
+<style>
+  .report-layout { max-width: 860px; margin: 0 auto; padding: 40px 24px; }
+  .report-header { margin-bottom: 40px; }
+  .report-header h1 { font-family: var(--font-display); font-size: 2.4rem; color: var(--cream); }
+  .report-meta { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+  .report-meta span { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 16px; margin-bottom: 40px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px 20px; }
+  .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-family: var(--font-mono); margin-bottom: 8px; }
+  .stat-value { font-family: var(--font-mono); font-size: 2rem; font-weight: 700; color: var(--amber); }
+  .section-title { font-family: var(--font-display); font-size: 1.3rem; color: var(--cream); margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .staff-table { width: 100%; border-collapse: collapse; }
+  .staff-table th { text-align: left; font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); padding: 0 16px 12px; border-bottom: 1px solid var(--border); }
+  .staff-table th:last-child { text-align: right; }
+  .staff-table td { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .staff-table tr:last-child td { border-bottom: none; }
+  .revenue-cell { font-family: var(--font-mono); font-weight: 700; font-size: 1.1rem; color: var(--success); text-align: right; }
+  .num-cell { font-family: var(--font-mono); color: var(--text); }
+  .staff-row-name { display:flex; align-items:center; gap: 10px; }
+  .staff-avatar-sm { width:36px;height:36px;background:linear-gradient(135deg,var(--amber-dim),var(--amber));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:900;font-size:0.95rem;color:#0f0e0c;flex-shrink:0; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="report-layout fade-up">
+  <div class="report-header">
+    <h1>{{ shift.name }}</h1>
+    <div class="report-meta">
+      <span>Opened: {{ shift.opened_at|date:"N j, Y — H:i" }}</span>
+      <span>Closed: {{ shift.closed_at|date:"N j, Y — H:i" }}</span>
+    </div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Revenue</div>
+      <div class="stat-value">${{ total_revenue|floatformat:2 }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Orders</div>
+      <div class="stat-value">{{ total_orders }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Staff</div>
+      <div class="stat-value">{{ staff_summary|length }}</div>
+    </div>
+  </div>
+
+  <h2 class="section-title">Revenue by Staff</h2>
+  {% if staff_summary %}
+  <table class="staff-table">
+    <thead>
+      <tr>
+        <th>Staff</th>
+        <th>Orders</th>
+        <th>Items</th>
+        <th>Revenue</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in staff_summary %}
+      <tr>
+        <td>
+          <div class="staff-row-name">
+            <div class="staff-avatar-sm">{{ row.staff.name.0|upper }}</div>
+            <strong style="color:var(--cream)">{{ row.staff.name }}</strong>
+          </div>
+        </td>
+        <td class="num-cell">{{ row.orders }}</td>
+        <td class="num-cell">{{ row.items_sold }}</td>
+        <td class="revenue-cell">${{ row.revenue|floatformat:2 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p style="color:var(--muted)">No orders were recorded for this shift.</p>
+  {% endif %}
+</div>
+{% endblock %}

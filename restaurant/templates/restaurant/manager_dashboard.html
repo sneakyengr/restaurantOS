@@ -1,0 +1,409 @@
+{% extends "restaurant/base.html" %}
+{% block title %}Manager Dashboard — RestaurantOS{% endblock %}
+
+{% block nav_subtitle %}<span>Manager View</span>{% endblock %}
+{% block nav_actions %}
+  <a href="/" class="btn btn-ghost btn-sm">← POS Home</a>
+  <a href="/end-of-shift/" class="btn btn-ghost btn-sm">End of Shift</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .dashboard {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 24px 60px;
+  }
+
+  /* Header */
+  .dash-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .dash-header h1 {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    color: var(--cream);
+    line-height: 1.1;
+  }
+  .dash-header p { color: var(--muted); margin-top: 4px; font-size: 0.9rem; }
+
+  /* Auto-refresh badge */
+  .refresh-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    padding: 6px 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+  .refresh-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* Stat row */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin-bottom: 40px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    animation: fadeUp 0.3s ease both;
+  }
+  .stat-card.highlight { border-color: var(--amber-dim); }
+  .stat-card:nth-child(1){animation-delay:.05s}
+  .stat-card:nth-child(2){animation-delay:.10s}
+  .stat-card:nth-child(3){animation-delay:.15s}
+  .stat-card:nth-child(4){animation-delay:.20s}
+  .stat-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-family: var(--font-mono);
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--amber);
+    line-height: 1;
+  }
+  .stat-value.green { color: var(--success); }
+  .stat-sub {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Columns layout */
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 40px;
+  }
+  @media(max-width: 720px) { .columns { grid-template-columns: 1fr; } }
+
+  .col-section {}
+  .col-title {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .count-chip {
+    padding: 2px 9px;
+    border-radius: 10px;
+    font-size: 0.68rem;
+    font-family: var(--font-mono);
+  }
+  .chip-amber { background: color-mix(in srgb,var(--amber) 18%,transparent); color:var(--amber); }
+  .chip-blue  { background: color-mix(in srgb,#4a9eff 18%,transparent); color:#4a9eff; }
+  .chip-green { background: color-mix(in srgb,var(--success) 18%,transparent); color:var(--success); }
+
+  /* Order cards */
+  .order-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    transition: border-color 0.15s;
+    animation: fadeUp 0.3s ease both;
+  }
+  .order-card.pending-card { border-color: var(--amber-dim); }
+  .order-card.paid-card   { opacity: 0.7; }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--cream);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-staff {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+  .card-total {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--amber);
+    white-space: nowrap;
+  }
+  .card-items {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+  .card-time {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  /* Status dots */
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot-pending { background: var(--amber); box-shadow: 0 0 6px var(--amber); animation: pulse 1.5s infinite; }
+  .dot-open    { background: #4a9eff; }
+  .dot-paid    { background: var(--success); }
+
+  /* Pay button */
+  .pay-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 16px;
+    background: var(--success);
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-size: 0.83rem;
+    font-family: var(--font-body);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pay-btn:hover { background: #3da05e; transform: scale(1.02); }
+  .pay-btn:active { transform: scale(0.98); }
+
+  /* Paid list (compact) */
+  .paid-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .paid-row:last-child { border-bottom: none; }
+  .paid-left { display: flex; align-items: center; gap: 8px; }
+  .paid-name { font-size: 0.875rem; color: var(--text); font-weight: 500; }
+  .paid-meta { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+  .paid-amount { font-family: var(--font-mono); font-weight: 700; color: var(--success); font-size: 0.95rem; }
+
+  .empty-box {
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  /* No shift */
+  .no-shift-msg {
+    text-align: center;
+    padding: 80px 24px;
+    color: var(--muted);
+  }
+  .no-shift-msg h2 { font-family: var(--font-display); font-size: 1.8rem; color: var(--cream); margin-bottom: 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+  <div class="dash-header fade-up">
+    <div>
+      <h1>Manager Dashboard</h1>
+      {% if active_shift %}
+        <p>🟢 {{ active_shift.name }} · Started {{ active_shift.opened_at|date:"H:i, N j" }}</p>
+      {% else %}
+        <p>No active shift</p>
+      {% endif %}
+    </div>
+    <div class="refresh-badge">
+      <span class="refresh-dot"></span>
+      Live view — <span id="lastRefresh">just now</span>
+    </div>
+  </div>
+
+  {% if active_shift %}
+
+  <!-- Stats -->
+  <div class="stat-row">
+    <div class="stat-card highlight">
+      <div class="stat-label">Pending Payment</div>
+      <div class="stat-value">{{ pending_count }}</div>
+      <div class="stat-sub">order{{ pending_count|pluralize }} waiting</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Open Orders</div>
+      <div class="stat-value">{{ open_count }}</div>
+      <div class="stat-sub">being built</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Paid Orders</div>
+      <div class="stat-value green">{{ paid_count }}</div>
+      <div class="stat-sub">completed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Shift Revenue</div>
+      <div class="stat-value green">${{ total_revenue|floatformat:2 }}</div>
+      <div class="stat-sub">${{ pending_revenue|floatformat:2 }} pending</div>
+    </div>
+  </div>
+
+  <!-- Two-column: Pending + Open -->
+  <div class="columns">
+
+    <!-- Pending Payment -->
+    <div class="col-section">
+      <div class="col-title">
+        🔔 Awaiting Payment
+        <span class="count-chip chip-amber">{{ pending_count }}</span>
+      </div>
+
+      {% for order in pending_orders %}
+      <div class="order-card pending-card" style="animation-delay:{{ forloop.counter0 }}0ms">
+        <div class="card-top">
+          <div>
+            <div class="card-title">
+              <span class="dot dot-pending"></span>
+              {% if order.table_number %}Table {{ order.table_number }}{% else %}Order #{{ order.pk }}{% endif %}
+            </div>
+            <div class="card-staff">{{ order.staff.name }} · {{ order.created_at|date:"H:i" }}</div>
+          </div>
+          <div class="card-total">${{ order.total|floatformat:2 }}</div>
+        </div>
+        <div class="card-items">
+          {% for item in order.items.all %}
+            {{ item.quantity }}× {{ item.menu_item.name }}{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        </div>
+        <form method="post" action="/order/{{ order.pk }}/mark-paid/">
+          {% csrf_token %}
+          <button type="submit" class="pay-btn">✓ Mark as Paid</button>
+        </form>
+      </div>
+      {% empty %}
+      <div class="empty-box">No orders awaiting payment</div>
+      {% endfor %}
+    </div>
+
+    <!-- Open / In Progress -->
+    <div class="col-section">
+      <div class="col-title">
+        📋 In Progress
+        <span class="count-chip chip-blue">{{ open_count }}</span>
+      </div>
+
+      {% for order in open_orders %}
+      <div class="order-card" style="animation-delay:{{ forloop.counter0 }}0ms">
+        <div class="card-top">
+          <div>
+            <div class="card-title">
+              <span class="dot dot-open"></span>
+              {% if order.table_number %}Table {{ order.table_number }}{% else %}Order #{{ order.pk }}{% endif %}
+            </div>
+            <div class="card-staff">{{ order.staff.name }} · {{ order.created_at|date:"H:i" }}</div>
+          </div>
+          <div class="card-total">${{ order.total|floatformat:2 }}</div>
+        </div>
+        <div class="card-items">
+          {% for item in order.items.all %}
+            {{ item.quantity }}× {{ item.menu_item.name }}{% if not forloop.last %}, {% endif %}
+          {% empty %}
+            <em>Empty order</em>
+          {% endfor %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="empty-box">No orders in progress</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Completed / Paid -->
+  <div class="col-title" style="margin-bottom:14px">
+    ✅ Paid &amp; Completed
+    <span class="count-chip chip-green">{{ paid_count }}</span>
+  </div>
+
+  {% if paid_orders %}
+  <div class="card" style="margin-bottom:40px">
+    <div class="card-body" style="padding: 8px 20px">
+      {% for order in paid_orders %}
+      <div class="paid-row">
+        <div class="paid-left">
+          <span class="dot dot-paid"></span>
+          <div>
+            <div class="paid-name">
+              {% if order.table_number %}Table {{ order.table_number }}{% else %}Order #{{ order.pk }}{% endif %}
+            </div>
+            <div class="paid-meta">{{ order.staff.name }} · Paid {{ order.paid_at|date:"H:i" }}</div>
+          </div>
+        </div>
+        <div class="paid-amount">${{ order.total|floatformat:2 }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-box" style="margin-bottom:40px">No completed orders yet</div>
+  {% endif %}
+
+  {% else %}
+  <div class="no-shift-msg fade-up">
+    <h2>No Active Shift</h2>
+    <p>Start a shift from the POS home screen to begin managing orders.</p>
+    <a href="/" class="btn btn-primary mt-2">← Back to POS</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Show time since last load
+  const loadedAt = new Date();
+  setInterval(() => {
+    const secs = Math.floor((new Date() - loadedAt) / 1000);
+    const el = document.getElementById('lastRefresh');
+    if (!el) return;
+    if (secs < 60) el.textContent = secs + 's ago';
+    else el.textContent = Math.floor(secs/60) + 'm ago';
+  }, 5000);
+
+  // Auto-refresh every 30 seconds so manager sees new orders
+  setTimeout(() => location.reload(), 30000);
+</script>
+{% endblock %}

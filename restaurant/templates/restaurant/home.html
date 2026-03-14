@@ -1,0 +1,205 @@
+{% extends "restaurant/base.html" %}
+
+{% block title %}Select Staff — RestaurantOS{% endblock %}
+
+{% block extra_css %}
+<style>
+  .home-hero {
+    text-align: center;
+    padding: 48px 24px 32px;
+  }
+  .home-hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    color: var(--cream);
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  .home-hero h1 em {
+    color: var(--amber);
+    font-style: normal;
+  }
+  .home-hero p {
+    color: var(--muted);
+    font-size: 1rem;
+    max-width: 400px;
+    margin: 0 auto;
+  }
+
+  /* Shift bar */
+  .shift-bar {
+    max-width: 600px;
+    margin: 0 auto 40px;
+    padding: 0 24px;
+  }
+  .shift-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .shift-card.no-shift {
+    border-color: var(--amber-dim);
+    border-style: dashed;
+  }
+  .shift-info h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--cream);
+  }
+  .shift-info p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    margin-top: 2px;
+  }
+
+  /* Shift form */
+  .shift-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .shift-form input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    min-width: 180px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .shift-form input:focus { border-color: var(--amber); }
+  .shift-form input::placeholder { color: var(--muted); }
+
+  /* Staff grid */
+  .section-title {
+    text-align: center;
+    margin-bottom: 24px;
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+  }
+  .staff-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 16px;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 0 24px 48px;
+  }
+  .staff-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    display: block;
+    animation: fadeUp 0.3s ease both;
+  }
+  .staff-card:nth-child(1) { animation-delay: 0.05s; }
+  .staff-card:nth-child(2) { animation-delay: 0.10s; }
+  .staff-card:nth-child(3) { animation-delay: 0.15s; }
+  .staff-card:nth-child(4) { animation-delay: 0.20s; }
+  .staff-card:hover {
+    border-color: var(--amber);
+    background: color-mix(in srgb, var(--amber) 8%, var(--card));
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+  .staff-avatar {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, var(--amber-dim), var(--amber));
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    font-family: var(--font-display);
+    color: #0f0e0c;
+    font-weight: 900;
+  }
+  .staff-name {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--cream);
+    letter-spacing: 0.01em;
+  }
+  .staff-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: var(--font-mono);
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    padding: 48px;
+    grid-column: 1/-1;
+  }
+  .empty-state p { margin-bottom: 16px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="home-hero fade-up">
+  <h1>Ready to <em>Serve?</em></h1>
+  <p>Select your name to start taking orders for this shift</p>
+</div>
+
+<!-- Shift Management -->
+<div class="shift-bar fade-up">
+  {% if active_shift %}
+    <div class="shift-card">
+      <div class="shift-info">
+        <h3>🟢 {{ active_shift.name }}</h3>
+        <p>Started {{ active_shift.opened_at|date:"H:i, N j" }}</p>
+      </div>
+      <a href="/end-of-shift/" class="btn btn-ghost btn-sm">End Shift →</a>
+    </div>
+  {% else %}
+    <div class="shift-card no-shift">
+      <div class="shift-info">
+        <h3>No active shift</h3>
+        <p>Start a shift to begin taking orders</p>
+      </div>
+      <form method="post" action="/start-shift/" class="shift-form">
+        {% csrf_token %}
+        <input type="text" name="shift_name" placeholder="e.g. Lunch Shift" />
+        <button type="submit" class="btn btn-primary btn-sm">Start Shift</button>
+      </form>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Staff Selection -->
+<p class="section-title">— Who are you? —</p>
+<div class="staff-grid">
+  {% for staff in staff_list %}
+    <a href="/staff/{{ staff.pk }}/orders/" class="staff-card {% if not active_shift %}opacity-50{% endif %}">
+      <div class="staff-avatar">{{ staff.name.0|upper }}</div>
+      <div class="staff-name">{{ staff.name }}</div>
+      <div class="staff-sub">tap to start</div>
+    </a>
+  {% empty %}
+    <div class="empty-state">
+      <p>No staff added yet.</p>
+      <a href="/admin/restaurant/staff/add/" class="btn btn-primary">Add Staff in Admin</a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

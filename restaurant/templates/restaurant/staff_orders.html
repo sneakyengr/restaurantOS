@@ -1,0 +1,264 @@
+{% extends "restaurant/base.html" %}
+{% block title %}{{ staff.name }}'s Orders{% endblock %}
+{% block nav_subtitle %}<span>{{ staff.name }}</span>{% endblock %}
+{% block nav_actions %}
+  <a href="/" class="btn btn-ghost btn-sm">← Staff Select</a>
+  <a href="/manager/" class="btn btn-ghost btn-sm">Manager View</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .orders-page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 36px 24px 60px;
+  }
+  .page-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .page-hero-left h1 {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    color: var(--cream);
+    line-height: 1.1;
+  }
+  .page-hero-left p { color: var(--muted); margin-top: 4px; font-size: 0.9rem; }
+
+  /* New order form */
+  .new-order-form {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .new-order-form input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    width: 140px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .new-order-form input:focus { border-color: var(--amber); }
+  .new-order-form input::placeholder { color: var(--muted); }
+
+  /* Section headers */
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    margin-top: 32px;
+  }
+  .section-head h2 {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .section-head .count-chip {
+    background: var(--border);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .section-head .count-chip.amber {
+    background: color-mix(in srgb, var(--amber) 20%, transparent);
+    color: var(--amber);
+  }
+
+  /* Order cards */
+  .order-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    transition: border-color 0.15s;
+    animation: fadeUp 0.25s ease both;
+  }
+  .order-card.pending {
+    border-color: var(--amber-dim);
+    background: color-mix(in srgb, var(--amber) 5%, var(--card));
+  }
+  .order-card:hover { border-color: #3d3a32; }
+
+  .order-card-info { flex: 1; min-width: 0; }
+  .order-card-title {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--cream);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .order-card-meta {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .order-card-items {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .order-card-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .order-total {
+    font-family: var(--font-mono);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--amber);
+  }
+  .order-actions { display: flex; gap: 8px; }
+
+  /* Status pill */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+  .status-open    { background: color-mix(in srgb, #4a9eff 15%, transparent); color: #4a9eff; }
+  .status-pending { background: color-mix(in srgb, var(--amber) 15%, transparent); color: var(--amber); }
+
+  /* Dot indicator */
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .dot-open    { background: #4a9eff; box-shadow: 0 0 6px #4a9eff; }
+  .dot-pending { background: var(--amber); box-shadow: 0 0 6px var(--amber); animation: pulse 1.5s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .empty-section {
+    color: var(--muted);
+    font-size: 0.875rem;
+    padding: 20px 0;
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="orders-page">
+
+  <div class="page-hero fade-up">
+    <div class="page-hero-left">
+      <h1>{{ staff.name }}'s Orders</h1>
+      <p>
+        {% if active_shift %}
+          🟢 {{ active_shift.name }}
+        {% else %}
+          No active shift
+        {% endif %}
+      </p>
+    </div>
+
+    {% if active_shift %}
+    <form method="post" action="/staff/{{ staff.pk }}/orders/new/" class="new-order-form">
+      {% csrf_token %}
+      <input type="text" name="table_number" placeholder="Table # (optional)" maxlength="10" />
+      <button type="submit" class="btn btn-primary">+ New Order</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <!-- Open Orders -->
+  <div class="section-head">
+    <h2>Open Orders</h2>
+    <span class="count-chip">{{ open_orders|length }}</span>
+  </div>
+
+  {% for order in open_orders %}
+  <div class="order-card fade-up" style="animation-delay: {{ forloop.counter0 }}0ms">
+    <div class="order-card-info">
+      <div class="order-card-title">
+        <span class="dot dot-open"></span>
+        {% if order.table_number %}Table {{ order.table_number }}{% else %}Order #{{ order.pk }}{% endif %}
+        <span class="status-pill status-open">Open</span>
+      </div>
+      <div class="order-card-meta">Started {{ order.created_at|date:"H:i" }} · {{ order.item_count }} item{{ order.item_count|pluralize }}</div>
+      <div class="order-card-items">
+        {% for item in order.items.all %}{{ item.quantity }}× {{ item.menu_item.name }}{% if not forloop.last %}, {% endif %}{% empty %}No items yet{% endfor %}
+      </div>
+    </div>
+    <div class="order-card-right">
+      <span class="order-total">${{ order.total|floatformat:2 }}</span>
+      <div class="order-actions">
+        <a href="/staff/{{ staff.pk }}/orders/{{ order.pk }}/" class="btn btn-ghost btn-sm">Edit</a>
+        {% if order.items.exists %}
+        <form method="post" action="/order/{{ order.pk }}/request-payment/" style="display:inline">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm">Request Payment →</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="empty-section">No open orders — create one above</div>
+  {% endfor %}
+
+  <!-- Pending Payment Orders -->
+  <div class="section-head">
+    <h2>Awaiting Payment</h2>
+    <span class="count-chip amber">{{ pending_orders|length }}</span>
+  </div>
+
+  {% for order in pending_orders %}
+  <div class="order-card pending fade-up">
+    <div class="order-card-info">
+      <div class="order-card-title">
+        <span class="dot dot-pending"></span>
+        {% if order.table_number %}Table {{ order.table_number }}{% else %}Order #{{ order.pk }}{% endif %}
+        <span class="status-pill status-pending">Awaiting Payment</span>
+      </div>
+      <div class="order-card-meta">Sent {{ order.created_at|date:"H:i" }} · {{ order.item_count }} item{{ order.item_count|pluralize }}</div>
+      <div class="order-card-items">
+        {% for item in order.items.all %}{{ item.quantity }}× {{ item.menu_item.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+      </div>
+    </div>
+    <div class="order-card-right">
+      <span class="order-total">${{ order.total|floatformat:2 }}</span>
+      <span class="text-muted text-xs text-mono">Waiting for manager</span>
+    </div>
+  </div>
+  {% empty %}
+  <div class="empty-section">No orders awaiting payment</div>
+  {% endfor %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,463 @@
+{% extends "restaurant/base.html" %}
+
+{% block title %}Menu — {{ staff.name }} — RestaurantOS{% endblock %}
+
+{% block nav_subtitle %}<span>{{ staff.name }}</span>{% endblock %}
+
+{% block nav_actions %}
+  <a href="/staff/{{ staff.pk }}/orders/" class="btn btn-ghost btn-sm">← My Orders</a>
+  <a href="/manager/" class="btn btn-ghost btn-sm">Manager View</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Layout: sidebar cart + main grid */
+  .menu-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 0;
+    min-height: calc(100vh - 60px);
+  }
+
+  /* ── Main Menu ──────────────────── */
+  .menu-main {
+    padding: 28px;
+    overflow-y: auto;
+  }
+  .menu-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .menu-header h2 {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    color: var(--cream);
+  }
+  .menu-header .shift-badge {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  /* Category filter pills */
+  .cat-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .cat-pill {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-family: var(--font-mono);
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .cat-pill.active,
+  .cat-pill:hover {
+    background: var(--amber);
+    color: #0f0e0c;
+    border-color: var(--amber);
+  }
+
+  /* Menu tile grid */
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+  }
+
+  .menu-tile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    animation: fadeUp 0.3s ease both;
+  }
+  .menu-tile:hover { border-color: #3d3a32; transform: translateY(-2px); }
+  .menu-tile.has-items {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 1px var(--amber-dim), 0 4px 16px rgba(232,160,32,0.15);
+  }
+
+  /* Food image */
+  .tile-image {
+    width: 100%;
+    aspect-ratio: 4/3;
+    object-fit: cover;
+    background: var(--surface);
+  }
+  .tile-image-placeholder {
+    width: 100%;
+    aspect-ratio: 4/3;
+    background: linear-gradient(135deg, var(--surface), var(--border));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+  }
+
+  .tile-body {
+    padding: 12px 14px 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .tile-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--cream);
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+  .tile-price {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--amber);
+    margin-bottom: 12px;
+  }
+
+  /* +/- controls */
+  .tile-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 2px;
+    border: 1px solid var(--border);
+  }
+  .ctrl-btn {
+    width: 36px; height: 36px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 1.2rem;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.1s;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .ctrl-btn:hover { background: var(--border); }
+  .ctrl-btn.plus:hover { background: var(--amber); color: #0f0e0c; }
+  .ctrl-btn.minus:hover { background: var(--danger); color: white; }
+  .ctrl-btn:active { transform: scale(0.9); }
+  .qty-display {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--cream);
+    min-width: 28px;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .qty-display.bump {
+    color: var(--amber);
+    transform: scale(1.25);
+  }
+
+  /* ── Cart Sidebar ───────────────── */
+  .cart-sidebar {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    position: sticky;
+    top: 60px;
+    height: calc(100vh - 60px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .cart-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cart-header h3 {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    color: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .cart-items {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .cart-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+  }
+  .cart-item:last-child { border-bottom: none; }
+  .cart-item-name {
+    font-size: 0.875rem;
+    color: var(--text);
+    flex: 1;
+  }
+  .cart-item-qty {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .cart-item-price {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    color: var(--amber);
+    white-space: nowrap;
+  }
+  .cart-empty {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.875rem;
+    padding: 32px 16px;
+  }
+  .cart-footer {
+    padding: 20px 24px;
+    border-top: 1px solid var(--border);
+  }
+  .cart-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 16px;
+  }
+  .cart-total-label { color: var(--muted); font-size: 0.875rem; }
+  .cart-total-value {
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--amber);
+    transition: all 0.2s;
+  }
+
+  /* Mobile collapse */
+  @media (max-width: 768px) {
+    .menu-layout { grid-template-columns: 1fr; }
+    .cart-sidebar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: auto; max-height: 50vh;
+      border-left: none; border-top: 1px solid var(--border);
+      top: auto;
+    }
+    .menu-main { padding-bottom: 220px; }
+    .menu-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="menu-layout">
+
+  <!-- ── Menu Grid ─────────────────────────────────────────── -->
+  <div class="menu-main">
+    <div class="menu-header">
+      <h2>
+        {% if order.table_number %}Table {{ order.table_number }}{% else %}Order #{{ order.pk }}{% endif %}
+      </h2>
+      {% if active_shift %}
+        <span class="shift-badge">🟢 {{ active_shift.name }}</span>
+      {% endif %}
+    </div>
+
+    <!-- Category Filter -->
+    <div class="cat-pills">
+      <span class="cat-pill active" data-cat="all">All</span>
+      {% for cat in categories %}
+        <span class="cat-pill" data-cat="{{ cat }}">{{ cat }}</span>
+      {% endfor %}
+    </div>
+
+    <!-- Tiles -->
+    <div class="menu-grid" id="menuGrid">
+      {% for item in menu_items %}
+      <div class="menu-tile" id="tile-{{ item.pk }}" data-cat="{{ item.category }}"
+           style="animation-delay: {{ forloop.counter0 }}0ms">
+
+        {% if item.get_image %}
+          <img class="tile-image" src="{{ item.get_image }}" alt="{{ item.name }}"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+          <div class="tile-image-placeholder" style="display:none">🍽</div>
+        {% else %}
+          <div class="tile-image-placeholder">🍽</div>
+        {% endif %}
+
+        <div class="tile-body">
+          <div class="tile-name">{{ item.name }}</div>
+          <div class="tile-price">${{ item.price }}</div>
+          <div class="tile-controls">
+            <button class="ctrl-btn minus"
+                    onclick="updateItem({{ item.pk }}, -1, this)"
+                    aria-label="Remove one {{ item.name }}">−</button>
+            <span class="qty-display" id="qty-{{ item.pk }}">0</span>
+            <button class="ctrl-btn plus"
+                    onclick="updateItem({{ item.pk }}, 1, this)"
+                    aria-label="Add one {{ item.name }}">+</button>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+        <div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--muted)">
+          No menu items yet.
+          <a href="/admin/restaurant/menuitem/add/" class="btn btn-primary mt-2">Add Items</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ── Cart Sidebar ──────────────────────────────────────── -->
+  <aside class="cart-sidebar">
+    <div class="cart-header">
+      <h3>
+        {{ staff.name }}'s Order
+        <span class="badge badge-amber" id="itemCountBadge">0 items</span>
+      </h3>
+    </div>
+
+    <div class="cart-items" id="cartItems">
+      <div class="cart-empty" id="cartEmpty">No items added yet</div>
+    </div>
+
+    <div class="cart-footer">
+      <div class="cart-total-row">
+        <span class="cart-total-label">Total</span>
+        <span class="cart-total-value" id="cartTotal">${{ order_total|floatformat:2 }}</span>
+      </div>
+      <a href="/staff/{{ staff.pk }}/orders/" class="btn btn-ghost" style="width:100%;justify-content:center;margin-bottom:8px">
+        ← Save &amp; Back to Orders
+      </a>
+      <form method="post" action="/order/{{ order.pk }}/request-payment/" id="paymentForm">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center"
+                id="requestPayBtn" {% if not order.items.exists %}disabled{% endif %}>
+          💳 Request Payment
+        </button>
+      </form>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ORDER_ID = {{ order.pk }};
+const CSRF = '{{ csrf_token }}';
+
+// Initial state from server
+const orderMap = {{ order_map|safe }};
+const itemData = {};
+
+// Build item name→price map from DOM
+document.querySelectorAll('.menu-tile').forEach(tile => {
+  const id = tile.id.replace('tile-', '');
+  itemData[id] = {
+    name: tile.querySelector('.tile-name').textContent.trim(),
+    price: tile.querySelector('.tile-price').textContent.trim(),
+  };
+  // Restore initial quantities
+  if (orderMap[id]) {
+    document.getElementById('qty-' + id).textContent = orderMap[id];
+    tile.classList.add('has-items');
+  }
+});
+
+// Restore cart display
+rebuildCart();
+
+async function updateItem(menuItemId, delta, btn) {
+  const qtyEl = document.getElementById('qty-' + menuItemId);
+  const currentQty = parseInt(qtyEl.textContent) || 0;
+  if (delta < 0 && currentQty === 0) return;
+
+  // Optimistic update
+  const newQty = Math.max(0, currentQty + delta);
+  qtyEl.textContent = newQty;
+  qtyEl.classList.add('bump');
+  setTimeout(() => qtyEl.classList.remove('bump'), 200);
+
+  const tile = document.getElementById('tile-' + menuItemId);
+  tile.classList.toggle('has-items', newQty > 0);
+  orderMap[menuItemId] = newQty;
+  rebuildCart();
+
+  // API call
+  try {
+    const res = await fetch('/api/update-item/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ order_id: ORDER_ID, menu_item_id: menuItemId, delta })
+    });
+    const data = await res.json();
+    qtyEl.textContent = data.quantity;
+    orderMap[menuItemId] = data.quantity;
+    tile.classList.toggle('has-items', data.quantity > 0);
+    document.getElementById('cartTotal').textContent = '$' + data.order_total.toFixed(2);
+    document.getElementById('itemCountBadge').textContent = data.item_count + ' item' + (data.item_count !== 1 ? 's' : '');
+    // Enable payment button when there are items
+    const payBtn = document.getElementById('requestPayBtn');
+    if (payBtn) payBtn.disabled = (data.item_count === 0);
+    rebuildCart();
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function rebuildCart() {
+  const container = document.getElementById('cartItems');
+  const empty = document.getElementById('cartEmpty');
+  const entries = Object.entries(orderMap).filter(([,v]) => v > 0);
+
+  if (entries.length === 0) {
+    empty.style.display = 'block';
+    // Remove old rows
+    container.querySelectorAll('.cart-item').forEach(el => el.remove());
+    return;
+  }
+
+  empty.style.display = 'none';
+  container.querySelectorAll('.cart-item').forEach(el => el.remove());
+
+  entries.forEach(([id, qty]) => {
+    if (!itemData[id]) return;
+    const price = parseFloat(itemData[id].price.replace('$',''));
+    const sub = (price * qty).toFixed(2);
+    const div = document.createElement('div');
+    div.className = 'cart-item';
+    div.innerHTML = `
+      <span class="cart-item-name">${itemData[id].name}</span>
+      <span class="cart-item-qty">×${qty}</span>
+      <span class="cart-item-price">$${sub}</span>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// Category filter
+document.querySelectorAll('.cat-pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    const cat = pill.dataset.cat;
+    document.querySelectorAll('.menu-tile').forEach(tile => {
+      tile.style.display = (cat === 'all' || tile.dataset.cat === cat) ? '' : 'none';
+    });
+  });
+});
+</script>
+{% endblock %}
