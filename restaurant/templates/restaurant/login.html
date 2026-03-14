@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In — RestaurantOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --md-primary:              #FFB951;
+      --md-on-primary:           #3D2000;
+      --md-primary-container:    #572F00;
+      --md-on-primary-container: #FFDDB3;
+      --md-background:           #15120D;
+      --md-surface:              #15120D;
+      --md-surface-container-low:     #1D1B14;
+      --md-surface-container:         #211E17;
+      --md-surface-container-high:    #2C2920;
+      --md-surface-container-highest: #37332A;
+      --md-on-surface:           #EAE1D4;
+      --md-on-surface-variant:   #D0C5B4;
+      --md-outline:              #998E7D;
+      --md-outline-variant:      #4D4539;
+      --md-error:                #FFB4AB;
+      --md-error-container:      #93000A;
+      --md-shape-sm:  8px;
+      --md-shape-md:  12px;
+      --md-shape-xl:  28px;
+      --md-shape-full: 50px;
+      --md-elev-1: 0 1px 2px rgba(0,0,0,0.35), 0 1px 3px 1px rgba(0,0,0,0.2);
+      --md-elev-2: 0 1px 2px rgba(0,0,0,0.35), 0 2px 6px 2px rgba(0,0,0,0.2);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+    body {
+      background: var(--md-background);
+      color: var(--md-on-surface);
+      font-family: 'Roboto', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+
+    .login-wrap {
+      width: 100%;
+      max-width: 400px;
+      animation: fadeIn 0.4s cubic-bezier(0.2,0,0,1) both;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Brand header */
+    .login-brand {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .brand-icon-wrap {
+      width: 72px; height: 72px;
+      background: var(--md-primary-container);
+      border-radius: var(--md-shape-xl);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 2rem;
+      margin-bottom: 16px;
+      box-shadow: var(--md-elev-1);
+    }
+    .login-brand h1 {
+      font-size: 1.75rem;
+      font-weight: 400;
+      color: var(--md-on-surface);
+      margin-bottom: 6px;
+    }
+    .login-brand p {
+      font-size: 0.875rem;
+      color: var(--md-on-surface-variant);
+    }
+
+    /* Card */
+    .login-card {
+      background: var(--md-surface-container-low);
+      border-radius: var(--md-shape-xl);
+      padding: 32px 28px 28px;
+      box-shadow: var(--md-elev-2);
+    }
+
+    /* Error banner */
+    .error-banner {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--md-error-container);
+      color: #FFDAD6;
+      padding: 12px 16px;
+      border-radius: var(--md-shape-sm);
+      font-size: 0.875rem;
+      margin-bottom: 20px;
+    }
+
+    /* Form fields */
+    .field {
+      margin-bottom: 20px;
+      position: relative;
+    }
+    .field label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--md-on-surface-variant);
+      margin-bottom: 8px;
+    }
+    .field input {
+      width: 100%;
+      padding: 14px 16px;
+      background: var(--md-surface-container-high);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-shape-sm);
+      color: var(--md-on-surface);
+      font-family: 'Roboto', sans-serif;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field input:focus {
+      border-color: var(--md-primary);
+      box-shadow: 0 0 0 2px rgba(255,185,81,0.2);
+    }
+    .field input::placeholder { color: var(--md-outline); }
+
+    /* Submit button */
+    .btn-login {
+      width: 100%;
+      padding: 14px;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      border: none;
+      border-radius: var(--md-shape-full);
+      font-family: 'Roboto', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 500;
+      letter-spacing: 0.006em;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: filter 0.15s, box-shadow 0.15s;
+      box-shadow: var(--md-elev-1);
+    }
+    .btn-login:hover  { filter: brightness(1.07); box-shadow: var(--md-elev-2); }
+    .btn-login:active { filter: brightness(0.95); }
+
+    /* Hint text */
+    .login-hint {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--md-outline-variant);
+      font-size: 0.8125rem;
+      color: var(--md-on-surface-variant);
+    }
+    .login-hint p { margin-bottom: 4px; }
+    .login-hint strong { color: var(--md-on-surface); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="login-wrap">
+
+    <div class="login-brand">
+      <div class="brand-icon-wrap">🍽</div>
+      <h1>RestaurantOS</h1>
+      <p>Sign in to continue</p>
+    </div>
+
+    <div class="login-card">
+      {% if error %}
+      <div class="error-banner">
+        <span>⚠</span>
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="field">
+          <label for="id_username">Username</label>
+          <input type="text" id="id_username" name="username"
+                 autocomplete="username" autofocus required
+                 placeholder="Enter your username"/>
+        </div>
+        <div class="field">
+          <label for="id_password">Password</label>
+          <input type="password" id="id_password" name="password"
+                 autocomplete="current-password" required
+                 placeholder="Enter your password"/>
+        </div>
+        <button type="submit" class="btn-login">Sign In</button>
+      </form>
+
+      <div class="login-hint">
+        <p><strong>Manager</strong> — Full access to all dashboards</p>
+        <p><strong>Waiter</strong> — Access to your orders only</p>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

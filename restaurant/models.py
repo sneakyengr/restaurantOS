@@ -1,4 +1,5 @@
 from django.db import models
+from django.contrib.auth.models import User
 from django.utils import timezone
 
 
@@ -14,26 +15,52 @@ class Staff(models.Model):
         return self.name
 
     def total_revenue(self, shift=None):
-        orders = self.orders.filter(is_closed=False)
+        orders = self.orders.filter(status=Order.PAID)
         if shift:
-            orders = self.orders.filter(shift=shift)
+            orders = self.orders.filter(shift=shift, status=Order.PAID)
         return sum(o.total() for o in orders)
 
 
+class UserProfile(models.Model):
+    MANAGER = 'manager'
+    WAITER  = 'waiter'
+    ROLE_CHOICES = [
+        (MANAGER, 'Manager'),
+        (WAITER,  'Waiter'),
+    ]
+
+    user  = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
+    role  = models.CharField(max_length=20, choices=ROLE_CHOICES, default=WAITER)
+    staff = models.OneToOneField(
+        Staff, on_delete=models.SET_NULL, null=True, blank=True,
+        help_text="Link to Staff record — required for Waiters"
+    )
+
+    def __str__(self):
+        return f"{self.user.username} ({self.get_role_display()})"
+
+    def is_manager(self):
+        return self.role == self.MANAGER
+
+    def is_waiter(self):
+        return self.role == self.WAITER
+
+
 class MenuItem(models.Model):
-    name = models.CharField(max_length=100)
-    price = models.DecimalField(max_digits=8, decimal_places=2)
-    image = models.ImageField(upload_to='menu_items/', blank=True, null=True)
-    image_url = models.URLField(blank=True, null=True, help_text="Use a URL if not uploading an image file")
-    is_available = models.BooleanField(default=True)
-    category = models.CharField(max_length=50, default='Main')
+    name          = models.CharField(max_length=100)
+    price         = models.DecimalField(max_digits=8, decimal_places=2)
+    image         = models.ImageField(upload_to='menu_items/', blank=True, null=True)
+    image_url     = models.URLField(blank=True, null=True,
+                                    help_text="Use a URL if not uploading an image file")
+    is_available  = models.BooleanField(default=True)
+    category      = models.CharField(max_length=50, default='Main')
     display_order = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ['display_order', 'name']
 
     def __str__(self):
-        return f"{self.name} (${self.price})"
+        return f"{self.name} (Rs. {self.price})"
 
     def get_image(self):
         if self.image:
@@ -44,11 +71,10 @@ class MenuItem(models.Model):
 
 
 class Shift(models.Model):
-    """Represents a work shift. End-of-shift closes all open orders."""
-    name = models.CharField(max_length=100, help_text="e.g. Monday Lunch, Friday Dinner")
-    opened_at = models.DateTimeField(default=timezone.now)
-    closed_at = models.DateTimeField(null=True, blank=True)
-    is_active = models.BooleanField(default=True)
+    name       = models.CharField(max_length=100)
+    opened_at  = models.DateTimeField(default=timezone.now)
+    closed_at  = models.DateTimeField(null=True, blank=True)
+    is_active  = models.BooleanField(default=True)
 
     class Meta:
         ordering = ['-opened_at']
@@ -60,31 +86,26 @@ class Shift(models.Model):
         self.closed_at = timezone.now()
         self.is_active = False
         self.save()
-        # Cancel any orders still open (not yet paid) when shift closes
         self.orders.filter(status__in=[Order.OPEN, Order.PENDING]).update(status=Order.PAID)
 
     def total_revenue(self):
-        """Only count paid orders."""
         return sum(o.total() for o in self.orders.filter(status=Order.PAID))
 
     def pending_revenue(self):
-        """Revenue from orders awaiting payment."""
         return sum(o.total() for o in self.orders.filter(status=Order.PENDING))
 
     def staff_summary(self):
         summary = []
         for staff in Staff.objects.filter(is_active=True):
-            orders = self.orders.filter(staff=staff, status=Order.PAID)
-            revenue = sum(o.total() for o in orders)
-            items_sold = sum(
-                item.quantity for o in orders for item in o.items.all()
-            )
+            orders     = self.orders.filter(staff=staff, status=Order.PAID)
+            revenue    = sum(o.total() for o in orders)
+            items_sold = sum(item.quantity for o in orders for item in o.items.all())
             if revenue > 0:
                 summary.append({
-                    'staff': staff,
-                    'orders': orders.count(),
+                    'staff':      staff,
+                    'orders':     orders.count(),
                     'items_sold': items_sold,
-                    'revenue': revenue,
+                    'revenue':    revenue,
                 })
         return summary
 
@@ -99,15 +120,14 @@ class Order(models.Model):
         (PAID,    'Paid'),
     ]
 
-    staff = models.ForeignKey(Staff, on_delete=models.SET_NULL, null=True, related_name='orders')
-    shift = models.ForeignKey(Shift, on_delete=models.SET_NULL, null=True, blank=True, related_name='orders')
+    staff        = models.ForeignKey(Staff, on_delete=models.SET_NULL, null=True, related_name='orders')
+    shift        = models.ForeignKey(Shift, on_delete=models.SET_NULL, null=True, blank=True, related_name='orders')
     table_number = models.CharField(max_length=20, blank=True, null=True)
-    created_at = models.DateTimeField(default=timezone.now)
-    paid_at = models.DateTimeField(null=True, blank=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=OPEN)
-    notes = models.TextField(blank=True)
+    created_at   = models.DateTimeField(default=timezone.now)
+    paid_at      = models.DateTimeField(null=True, blank=True)
+    status       = models.CharField(max_length=20, choices=STATUS_CHOICES, default=OPEN)
+    notes        = models.TextField(blank=True)
 
-    # Keep is_closed as a property so existing templates don't break
     @property
     def is_closed(self):
         return self.status == self.PAID
@@ -142,9 +162,9 @@ class Order(models.Model):
 
 
 class OrderItem(models.Model):
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='items')
-    menu_item = models.ForeignKey(MenuItem, on_delete=models.SET_NULL, null=True)
-    quantity = models.PositiveIntegerField(default=1)
+    order         = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='items')
+    menu_item     = models.ForeignKey(MenuItem, on_delete=models.SET_NULL, null=True)
+    quantity      = models.PositiveIntegerField(default=1)
     price_at_time = models.DecimalField(max_digits=8, decimal_places=2)
 
     def __str__(self):

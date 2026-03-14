@@ -1,190 +1,416 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>{% block title %}RestaurantOS{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
-    /* ── Design Tokens ─────────────────────────────────── */
+    /* ═══════════════════════════════════════════════════════
+       MATERIAL DESIGN 3 — Dark Warm Theme
+       ═══════════════════════════════════════════════════════ */
     :root {
-      --bg:        #0f0e0c;
-      --surface:   #1a1916;
-      --card:      #211f1b;
-      --border:    #2e2c27;
-      --amber:     #e8a020;
-      --amber-dim: #a06c10;
-      --cream:     #f0e8d4;
-      --muted:     #7a7060;
-      --success:   #4caf6e;
-      --danger:    #e05050;
-      --text:      #e8e0d0;
-      --radius:    12px;
-      --font-display: 'Playfair Display', Georgia, serif;
-      --font-mono:    'DM Mono', 'Courier New', monospace;
-      --font-body:    'DM Sans', system-ui, sans-serif;
+      /* ── Color: Primary (Amber) ── */
+      --md-primary:              #FFB951;
+      --md-on-primary:           #3D2000;
+      --md-primary-container:    #572F00;
+      --md-on-primary-container: #FFDDB3;
+
+      /* ── Color: Secondary ── */
+      --md-secondary:              #D9C4A3;
+      --md-on-secondary:           #3C2E15;
+      --md-secondary-container:    #544425;
+      --md-on-secondary-container: #F6DFB9;
+
+      /* ── Color: Tertiary (Green accent) ── */
+      --md-tertiary:              #A8D4A0;
+      --md-on-tertiary:           #143A12;
+      --md-tertiary-container:    #2B5227;
+      --md-on-tertiary-container: #C4F0BB;
+
+      /* ── Color: Error ── */
+      --md-error:              #FFB4AB;
+      --md-on-error:           #690005;
+      --md-error-container:    #93000A;
+      --md-on-error-container: #FFDAD6;
+
+      /* ── Color: Background & Surface ── */
+      --md-background:    #15120D;
+      --md-on-background: #EAE1D4;
+      --md-surface:       #15120D;
+      --md-on-surface:    #EAE1D4;
+
+      /* ── Surface Containers (elevation tones) ── */
+      --md-surface-container-lowest:  #0F0D09;
+      --md-surface-container-low:     #1D1B14;
+      --md-surface-container:         #211E17;
+      --md-surface-container-high:    #2C2920;
+      --md-surface-container-highest: #37332A;
+
+      /* ── Color: Outline ── */
+      --md-outline:         #998E7D;
+      --md-outline-variant: #4D4539;
+
+      /* ── Color: Surface Variant ── */
+      --md-surface-variant:    #4D4539;
+      --md-on-surface-variant: #D0C5B4;
+
+      /* ── Color: Inverse ── */
+      --md-inverse-surface:    #EAE1D4;
+      --md-inverse-on-surface: #342F27;
+      --md-inverse-primary:    #7B4F00;
+
+      /* ── Scrim / Shadow ── */
+      --md-scrim: #000000;
+
+      /* ── Shape (border-radius) ── */
+      --md-shape-xs:  4px;
+      --md-shape-sm:  8px;
+      --md-shape-md:  12px;
+      --md-shape-lg:  16px;
+      --md-shape-xl:  28px;
+      --md-shape-full: 50px;
+
+      /* ── Elevation shadows ── */
+      --md-elev-1: 0 1px 2px rgba(0,0,0,0.35), 0 1px 3px 1px rgba(0,0,0,0.2);
+      --md-elev-2: 0 1px 2px rgba(0,0,0,0.35), 0 2px 6px 2px rgba(0,0,0,0.2);
+      --md-elev-3: 0 4px 8px 3px rgba(0,0,0,0.2), 0 1px 3px rgba(0,0,0,0.35);
+
+      /* ── Typography ── */
+      --md-font: 'Roboto', system-ui, sans-serif;
+      --md-font-mono: 'Roboto Mono', monospace;
+
+      /* ── Transition ── */
+      --md-motion-standard: cubic-bezier(0.2, 0, 0, 1);
+      --md-duration-short: 200ms;
+      --md-duration-medium: 300ms;
     }
 
-    /* ── Reset ─────────────────────────────────────────── */
+    /* ── Reset ──────────────────────────────────── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { font-size: 16px; }
+    html { font-size: 16px; -webkit-font-smoothing: antialiased; }
     body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-body);
+      background: var(--md-background);
+      color: var(--md-on-background);
+      font-family: var(--md-font);
       min-height: 100vh;
       line-height: 1.5;
     }
-    a { color: var(--amber); text-decoration: none; }
-    a:hover { color: var(--cream); }
+    a { color: var(--md-primary); text-decoration: none; }
+    a:hover { color: var(--md-on-primary-container); }
     img { max-width: 100%; display: block; }
 
-    /* ── Scrollbar ─────────────────────────────────────── */
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: var(--bg); }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--md-outline-variant); border-radius: 2px; }
 
-    /* ── Navigation ────────────────────────────────────── */
-    .nav {
+    /* ── Top App Bar ────────────────────────────── */
+    .top-bar {
       position: sticky; top: 0; z-index: 100;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 0 24px;
+      background: var(--md-surface-container-low);
+      border-bottom: 1px solid var(--md-outline-variant);
+      padding: 0 16px;
       display: flex; align-items: center; justify-content: space-between;
-      height: 60px;
-      backdrop-filter: blur(8px);
+      height: 64px;
+      gap: 12px;
     }
-    .nav-brand {
-      font-family: var(--font-display);
-      font-size: 1.3rem;
-      color: var(--amber);
-      letter-spacing: 0.02em;
+    .top-bar-leading {
+      display: flex; align-items: center; gap: 12px;
     }
-    .nav-brand span { color: var(--muted); font-size: 0.9rem; font-family: var(--font-body); margin-left: 8px; }
-    .nav-actions { display: flex; gap: 12px; align-items: center; }
-
-    /* ── Buttons ───────────────────────────────────────── */
-    .btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 8px 18px;
-      border-radius: 8px;
-      font-family: var(--font-body);
-      font-size: 0.875rem;
-      font-weight: 500;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: all 0.15s ease;
-      white-space: nowrap;
+    .top-bar-brand {
+      font-size: 1.375rem; /* Title Large */
+      font-weight: 400;
+      color: var(--md-on-surface);
+      letter-spacing: 0;
+      display: flex; align-items: center; gap: 8px;
     }
-    .btn-primary {
-      background: var(--amber); color: #0f0e0c;
-      border-color: var(--amber);
+    .top-bar-brand .brand-icon {
+      font-size: 1.5rem;
     }
-    .btn-primary:hover { background: #f5b030; color: #0f0e0c; }
-    .btn-ghost {
-      background: transparent; color: var(--text);
-      border-color: var(--border);
-    }
-    .btn-ghost:hover { background: var(--card); border-color: var(--muted); }
-    .btn-danger {
-      background: transparent; color: var(--danger);
-      border-color: var(--danger);
-    }
-    .btn-danger:hover { background: var(--danger); color: white; }
-    .btn-success {
-      background: var(--success); color: white;
-    }
-    .btn-success:hover { background: #3da05e; }
-    .btn-lg { padding: 12px 28px; font-size: 1rem; border-radius: 10px; }
-    .btn-sm { padding: 5px 12px; font-size: 0.8rem; }
-
-    /* ── Cards ─────────────────────────────────────────── */
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-    .card-body { padding: 20px; }
-
-    /* ── Containers ────────────────────────────────────── */
-    .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-    .page-body { padding: 32px 0; }
-
-    /* ── Messages ──────────────────────────────────────── */
-    .messages { padding: 0 24px; margin-top: 12px; }
-    .message {
-      padding: 10px 16px;
-      border-radius: 8px;
-      margin-bottom: 8px;
-      font-size: 0.875rem;
-      border-left: 3px solid var(--amber);
-      background: color-mix(in srgb, var(--amber) 10%, var(--card));
-    }
-
-    /* ── Badges ────────────────────────────────────────── */
-    .badge {
-      display: inline-block;
-      padding: 2px 10px;
-      border-radius: 20px;
+    .top-bar-subtitle {
       font-size: 0.75rem;
-      font-family: var(--font-mono);
       font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--md-on-surface-variant);
+      padding: 3px 10px;
+      background: var(--md-surface-container-high);
+      border-radius: var(--md-shape-full);
     }
-    .badge-amber { background: color-mix(in srgb, var(--amber) 20%, transparent); color: var(--amber); }
-    .badge-success { background: color-mix(in srgb, var(--success) 20%, transparent); color: var(--success); }
-    .badge-muted { background: var(--border); color: var(--muted); }
+    .top-bar-actions {
+      display: flex; gap: 8px; align-items: center;
+    }
 
-    /* ── Divider ───────────────────────────────────────── */
-    .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+    /* ── MD3 Button Variants ────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 24px;
+      border-radius: var(--md-shape-full);
+      font-family: var(--md-font);
+      font-size: 0.875rem; /* Label Large */
+      font-weight: 500;
+      letter-spacing: 0.006em;
+      cursor: pointer;
+      border: none;
+      transition: all var(--md-duration-short) var(--md-motion-standard);
+      white-space: nowrap;
+      position: relative;
+      overflow: hidden;
+      text-decoration: none;
+    }
+    .btn::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: currentColor;
+      opacity: 0;
+      transition: opacity var(--md-duration-short);
+      border-radius: inherit;
+    }
+    .btn:hover::after  { opacity: 0.08; }
+    .btn:active::after { opacity: 0.12; }
 
-    /* ── Utility ───────────────────────────────────────── */
-    .text-muted { color: var(--muted); }
-    .text-amber { color: var(--amber); }
-    .text-mono  { font-family: var(--font-mono); }
-    .text-sm    { font-size: 0.875rem; }
-    .text-xs    { font-size: 0.75rem; }
-    .fw-bold    { font-weight: 700; }
-    .mt-1 { margin-top: 8px; }
-    .mt-2 { margin-top: 16px; }
-    .mt-3 { margin-top: 24px; }
-    .mb-1 { margin-bottom: 8px; }
-    .mb-2 { margin-bottom: 16px; }
+    /* Filled button */
+    .btn-filled {
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      box-shadow: var(--md-elev-1);
+    }
+    .btn-filled:hover { box-shadow: var(--md-elev-2); color: var(--md-on-primary); }
 
-    /* ── Animate in ────────────────────────────────────── */
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(12px); }
+    /* Tonal button */
+    .btn-tonal {
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+    }
+    .btn-tonal:hover { box-shadow: var(--md-elev-1); }
+
+    /* Outlined button */
+    .btn-outlined {
+      background: transparent;
+      color: var(--md-primary);
+      border: 1px solid var(--md-outline);
+    }
+    .btn-outlined:hover { background: rgba(255,185,81,0.08); }
+
+    /* Text button */
+    .btn-text {
+      background: transparent;
+      color: var(--md-primary);
+      padding: 10px 12px;
+    }
+
+    /* Error/Danger */
+    .btn-danger {
+      background: transparent;
+      color: var(--md-error);
+      border: 1px solid var(--md-error);
+    }
+    .btn-danger:hover { background: rgba(255,180,171,0.08); }
+    .btn-danger-filled {
+      background: var(--md-error-container);
+      color: var(--md-on-error-container);
+    }
+
+    /* Size variants */
+    .btn-sm { padding: 6px 16px; font-size: 0.8125rem; }
+    .btn-lg { padding: 14px 32px; font-size: 1rem; letter-spacing: 0.009em; }
+
+    /* ── FAB ────────────────────────────────────── */
+    .fab {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 16px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      border-radius: var(--md-shape-lg);
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      box-shadow: var(--md-elev-3);
+      transition: all var(--md-duration-short) var(--md-motion-standard);
+      text-decoration: none;
+    }
+    .fab:hover { box-shadow: var(--md-elev-3); filter: brightness(1.08); }
+    .fab-extended {
+      padding: 16px 20px;
+      font-size: 0.875rem; font-weight: 500;
+      border-radius: var(--md-shape-lg);
+    }
+
+    /* ── Cards ──────────────────────────────────── */
+    .card-elevated {
+      background: var(--md-surface-container-low);
+      border-radius: var(--md-shape-md);
+      box-shadow: var(--md-elev-1);
+    }
+    .card-filled {
+      background: var(--md-surface-container-highest);
+      border-radius: var(--md-shape-md);
+    }
+    .card-outlined {
+      background: var(--md-surface);
+      border: 1px solid var(--md-outline-variant);
+      border-radius: var(--md-shape-md);
+    }
+
+    /* ── Chip ───────────────────────────────────── */
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 16px;
+      border-radius: var(--md-shape-full);
+      font-size: 0.875rem; font-weight: 500;
+      border: 1px solid var(--md-outline);
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      cursor: pointer;
+      transition: all var(--md-duration-short);
+    }
+    .chip:hover { background: rgba(208,197,180,0.08); }
+    .chip.active {
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+      border-color: transparent;
+    }
+
+    /* ── Badge ──────────────────────────────────── */
+    .badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 24px; height: 24px;
+      padding: 0 6px;
+      border-radius: var(--md-shape-full);
+      font-size: 0.75rem; font-weight: 500;
+      font-family: var(--md-font-mono);
+    }
+    .badge-primary  { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+    .badge-tertiary { background: var(--md-tertiary-container); color: var(--md-on-tertiary-container); }
+    .badge-surface  { background: var(--md-surface-container-high); color: var(--md-on-surface-variant); }
+    .badge-error    { background: var(--md-error-container); color: var(--md-on-error-container); }
+
+    /* ── Status indicators ──────────────────────── */
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+    }
+    .dot-open    { background: #82AAFF; }
+    .dot-pending { background: var(--md-primary); animation: pulse 1.8s infinite; }
+    .dot-paid    { background: var(--md-tertiary); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255,185,81,0.4); }
+      50%       { opacity: 0.7; box-shadow: 0 0 0 4px rgba(255,185,81,0); }
+    }
+
+    /* ── Toast / Messages ───────────────────────── */
+    .snackbar-list { padding: 8px 16px; }
+    .snackbar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px;
+      background: var(--md-inverse-surface);
+      color: var(--md-inverse-on-surface);
+      border-radius: var(--md-shape-xs);
+      font-size: 0.875rem;
+      margin-bottom: 8px;
+      box-shadow: var(--md-elev-3);
+      animation: slideUp 0.3s var(--md-motion-standard);
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(8px); }
       to   { opacity: 1; transform: translateY(0); }
     }
-    .fade-up { animation: fadeUp 0.3s ease both; }
+
+    /* ── Divider ────────────────────────────────── */
+    .divider { border: none; border-top: 1px solid var(--md-outline-variant); }
+
+    /* ── Typography helpers ─────────────────────── */
+    .display-large  { font-size: 3.5625rem; font-weight: 400; line-height: 4rem; letter-spacing: -0.016em; }
+    .display-medium { font-size: 2.8125rem; font-weight: 400; line-height: 3.25rem; }
+    .display-small  { font-size: 2.25rem;   font-weight: 400; line-height: 2.75rem; }
+    .headline-large  { font-size: 2rem;    font-weight: 400; line-height: 2.5rem; }
+    .headline-medium { font-size: 1.75rem; font-weight: 400; line-height: 2.25rem; }
+    .headline-small  { font-size: 1.5rem;  font-weight: 400; line-height: 2rem; }
+    .title-large   { font-size: 1.375rem; font-weight: 400; line-height: 1.75rem; }
+    .title-medium  { font-size: 1rem;     font-weight: 500; line-height: 1.5rem; letter-spacing: 0.009em; }
+    .title-small   { font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; letter-spacing: 0.006em; }
+    .body-large    { font-size: 1rem;     font-weight: 400; line-height: 1.5rem; letter-spacing: 0.016em; }
+    .body-medium   { font-size: 0.875rem; font-weight: 400; line-height: 1.25rem; letter-spacing: 0.016em; }
+    .body-small    { font-size: 0.75rem;  font-weight: 400; line-height: 1rem; letter-spacing: 0.025em; }
+    .label-large   { font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; letter-spacing: 0.006em; }
+    .label-medium  { font-size: 0.75rem;  font-weight: 500; line-height: 1rem; letter-spacing: 0.031em; }
+    .label-small   { font-size: 0.6875rem;font-weight: 500; line-height: 1rem; letter-spacing: 0.031em; }
+
+    /* ── Color helpers ──────────────────────────── */
+    .text-primary   { color: var(--md-primary); }
+    .text-secondary { color: var(--md-secondary); }
+    .text-tertiary  { color: var(--md-tertiary); }
+    .text-error     { color: var(--md-error); }
+    .text-muted     { color: var(--md-on-surface-variant); }
+    .text-surface   { color: var(--md-on-surface); }
+    .text-mono      { font-family: var(--md-font-mono); }
+
+    /* ── Spacing helpers ────────────────────────── */
+    .mt-1 { margin-top: 4px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 16px; }
+    .mt-4 { margin-top: 24px; }
+    .mt-6 { margin-top: 48px; }
+    .mb-2 { margin-bottom: 8px; }
+    .mb-3 { margin-bottom: 16px; }
+    .mb-4 { margin-bottom: 24px; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 16px; }
+
+    /* ── Fade-in animation ──────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeUp 0.3s var(--md-motion-standard) both; }
+
+    /* ── Utility ────────────────────────────────── */
+    .surface-container        { background: var(--md-surface-container); }
+    .surface-container-low    { background: var(--md-surface-container-low); }
+    .surface-container-high   { background: var(--md-surface-container-high); }
   </style>
   {% block extra_css %}{% endblock %}
 </head>
 <body>
-  <nav class="nav">
-    <a href="/" class="nav-brand">
-      🍽 RestaurantOS
-      {% block nav_subtitle %}<span>Point of Sale</span>{% endblock %}
-    </a>
-    <div class="nav-actions">
-      {% block nav_actions %}
-        <a href="/manager/" class="btn btn-ghost btn-sm">Manager View</a>
-        <a href="/end-of-shift/" class="btn btn-ghost btn-sm">End of Shift</a>
+  <!-- Top App Bar -->
+  <header class="top-bar">
+    <div class="top-bar-leading">
+      <a href="/" class="top-bar-brand">
+        <span class="brand-icon">🍽</span>
+        RestaurantOS
+      </a>
+      {% block nav_subtitle %}
+        <span class="top-bar-subtitle">POS</span>
       {% endblock %}
     </div>
-  </nav>
+    <nav class="top-bar-actions">
+      {% block nav_actions %}
+        {% if request.user.is_authenticated %}
+          {% if request.user.profile.is_manager or request.user.is_superuser %}
+            <a href="/manager/" class="btn btn-text btn-sm">Dashboard</a>
+            <a href="/end-of-shift/" class="btn btn-text btn-sm">End of Shift</a>
+          {% endif %}
+          <a href="/logout/" class="btn btn-outlined btn-sm">Sign out</a>
+        {% endif %}
+      {% endblock %}
+    </nav>
+  </header>
 
   {% if messages %}
-  <div class="messages">
+  <div class="snackbar-list">
     {% for message in messages %}
-      <div class="message fade-up">{{ message }}</div>
+      <div class="snackbar">
+        <span style="font-size:1rem">
+          {% if 'error' in message.tags %}⚠{% elif 'warning' in message.tags %}⚡{% else %}✓{% endif %}
+        </span>
+        {{ message }}
+      </div>
     {% endfor %}
   </div>
   {% endif %}
 
   {% block content %}{% endblock %}
-
   {% block extra_js %}{% endblock %}
 </body>
 </html>

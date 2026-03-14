@@ -1,263 +1,201 @@
 {% extends "restaurant/base.html" %}
-
-{% block title %}Menu — {{ staff.name }} — RestaurantOS{% endblock %}
-
-{% block nav_subtitle %}<span>{{ staff.name }}</span>{% endblock %}
-
+{% block title %}Menu — {{ staff.name }}{% endblock %}
+{% block nav_subtitle %}<span class="top-bar-subtitle">{{ staff.name }}</span>{% endblock %}
 {% block nav_actions %}
-  <a href="/staff/{{ staff.pk }}/orders/" class="btn btn-ghost btn-sm">← My Orders</a>
-  <a href="/manager/" class="btn btn-ghost btn-sm">Manager View</a>
+  <a href="/staff/{{ staff.pk }}/orders/" class="btn btn-text btn-sm">← Orders</a>
+  <a href="/logout/" class="btn btn-outlined btn-sm">Sign out</a>
 {% endblock %}
 
 {% block extra_css %}
 <style>
-  /* Layout: sidebar cart + main grid */
   .menu-layout {
     display: grid;
-    grid-template-columns: 1fr 320px;
-    gap: 0;
-    min-height: calc(100vh - 60px);
+    grid-template-columns: 1fr 300px;
+    min-height: calc(100vh - 64px);
   }
 
-  /* ── Main Menu ──────────────────── */
+  /* ── Menu Main ──────────────────────────── */
   .menu-main {
-    padding: 28px;
+    padding: 24px;
     overflow-y: auto;
   }
   .menu-header {
-    display: flex;
-    align-items: baseline;
+    display: flex; align-items: baseline;
     justify-content: space-between;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
   }
   .menu-header h2 {
-    font-family: var(--font-display);
-    font-size: 1.8rem;
-    color: var(--cream);
+    font-size: 1.375rem;
+    font-weight: 400;
+    color: var(--md-on-surface);
   }
   .menu-header .shift-badge {
-    font-family: var(--font-mono);
     font-size: 0.75rem;
-    color: var(--muted);
+    color: var(--md-on-surface-variant);
+    font-family: var(--md-font-mono);
+    display: flex; align-items: center; gap: 6px;
   }
 
-  /* Category filter pills */
-  .cat-pills {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 24px;
-  }
-  .cat-pill {
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 0.8rem;
-    font-family: var(--font-mono);
-    cursor: pointer;
-    border: 1px solid var(--border);
-    background: var(--card);
-    color: var(--muted);
-    transition: all 0.15s;
-  }
-  .cat-pill.active,
-  .cat-pill:hover {
-    background: var(--amber);
-    color: #0f0e0c;
-    border-color: var(--amber);
+  /* Category chips */
+  .cat-chips {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 20px;
   }
 
-  /* Menu tile grid */
+  /* Menu grid */
   .menu-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 12px;
   }
 
+  /* Menu tile */
   .menu-tile {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    background: var(--md-surface-container-low);
+    border-radius: var(--md-shape-lg);
     overflow: hidden;
-    transition: all 0.2s ease;
-    display: flex;
-    flex-direction: column;
-    animation: fadeUp 0.3s ease both;
+    display: flex; flex-direction: column;
+    transition: box-shadow 0.15s, transform 0.15s;
+    animation: fadeUp 0.3s cubic-bezier(0.2,0,0,1) both;
+    box-shadow: var(--md-elev-1);
   }
-  .menu-tile:hover { border-color: #3d3a32; transform: translateY(-2px); }
+  .menu-tile:hover { box-shadow: var(--md-elev-2); transform: translateY(-2px); }
   .menu-tile.has-items {
-    border-color: var(--amber);
-    box-shadow: 0 0 0 1px var(--amber-dim), 0 4px 16px rgba(232,160,32,0.15);
+    box-shadow: 0 0 0 2px var(--md-primary), var(--md-elev-2);
   }
 
-  /* Food image */
   .tile-image {
-    width: 100%;
-    aspect-ratio: 4/3;
+    width: 100%; aspect-ratio: 4/3;
     object-fit: cover;
-    background: var(--surface);
+    background: var(--md-surface-container);
   }
-  .tile-image-placeholder {
-    width: 100%;
-    aspect-ratio: 4/3;
-    background: linear-gradient(135deg, var(--surface), var(--border));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 3rem;
+  .tile-placeholder {
+    width: 100%; aspect-ratio: 4/3;
+    background: var(--md-surface-container);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem;
   }
 
   .tile-body {
-    padding: 12px 14px 14px;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
+    padding: 12px 12px 14px;
+    flex: 1; display: flex; flex-direction: column;
   }
   .tile-name {
-    font-weight: 600;
-    font-size: 0.95rem;
-    color: var(--cream);
-    line-height: 1.3;
-    margin-bottom: 4px;
+    font-size: 0.875rem; font-weight: 500;
+    color: var(--md-on-surface);
+    margin-bottom: 2px; line-height: 1.3;
   }
   .tile-price {
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    color: var(--amber);
-    margin-bottom: 12px;
+    font-size: 0.8125rem;
+    color: var(--md-primary);
+    font-family: var(--md-font-mono);
+    margin-bottom: 10px;
   }
 
-  /* +/- controls */
+  /* Qty controls */
   .tile-controls {
-    display: flex;
-    align-items: center;
+    display: flex; align-items: center;
     justify-content: space-between;
     margin-top: auto;
-    background: var(--surface);
-    border-radius: 8px;
+    background: var(--md-surface-container-high);
+    border-radius: var(--md-shape-full);
     padding: 2px;
-    border: 1px solid var(--border);
   }
   .ctrl-btn {
     width: 36px; height: 36px;
     border: none;
     background: transparent;
-    color: var(--text);
-    font-size: 1.2rem;
+    color: var(--md-on-surface-variant);
+    font-size: 1.125rem; font-weight: 700;
     cursor: pointer;
-    border-radius: 6px;
-    transition: all 0.1s;
+    border-radius: var(--md-shape-full);
     display: flex; align-items: center; justify-content: center;
-    font-weight: 700;
+    transition: background 0.12s, color 0.12s;
     line-height: 1;
   }
-  .ctrl-btn:hover { background: var(--border); }
-  .ctrl-btn.plus:hover { background: var(--amber); color: #0f0e0c; }
-  .ctrl-btn.minus:hover { background: var(--danger); color: white; }
-  .ctrl-btn:active { transform: scale(0.9); }
+  .ctrl-btn:hover { background: var(--md-surface-container-highest); }
+  .ctrl-btn.plus:hover  { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+  .ctrl-btn.minus:hover { background: var(--md-error-container);   color: var(--md-on-error-container); }
+  .ctrl-btn:active { transform: scale(0.88); }
   .qty-display {
-    font-family: var(--font-mono);
-    font-size: 1rem;
-    font-weight: 500;
-    color: var(--cream);
-    min-width: 28px;
-    text-align: center;
-    transition: all 0.15s;
+    font-family: var(--md-font-mono);
+    font-size: 0.9375rem; font-weight: 500;
+    color: var(--md-on-surface);
+    min-width: 28px; text-align: center;
+    transition: transform 0.12s;
   }
-  .qty-display.bump {
-    color: var(--amber);
-    transform: scale(1.25);
-  }
+  .qty-display.bump { color: var(--md-primary); transform: scale(1.3); }
 
-  /* ── Cart Sidebar ───────────────── */
+  /* ── Cart Sidebar ───────────────────────── */
   .cart-sidebar {
-    background: var(--surface);
-    border-left: 1px solid var(--border);
-    position: sticky;
-    top: 60px;
-    height: calc(100vh - 60px);
-    display: flex;
-    flex-direction: column;
+    background: var(--md-surface-container-low);
+    border-left: 1px solid var(--md-outline-variant);
+    position: sticky; top: 64px;
+    height: calc(100vh - 64px);
+    display: flex; flex-direction: column;
     overflow: hidden;
   }
   .cart-header {
-    padding: 20px 24px;
-    border-bottom: 1px solid var(--border);
+    padding: 20px;
+    border-bottom: 1px solid var(--md-outline-variant);
   }
   .cart-header h3 {
-    font-family: var(--font-display);
-    font-size: 1.2rem;
-    color: var(--cream);
-    display: flex;
-    align-items: center;
+    font-size: 1rem; font-weight: 500;
+    color: var(--md-on-surface);
+    display: flex; align-items: center;
     justify-content: space-between;
   }
   .cart-items {
-    flex: 1;
-    overflow-y: auto;
-    padding: 16px;
+    flex: 1; overflow-y: auto; padding: 12px 16px;
   }
   .cart-item {
-    display: flex;
-    align-items: center;
+    display: flex; align-items: center;
     justify-content: space-between;
     padding: 10px 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--md-outline-variant);
     gap: 8px;
   }
   .cart-item:last-child { border-bottom: none; }
-  .cart-item-name {
-    font-size: 0.875rem;
-    color: var(--text);
-    flex: 1;
-  }
-  .cart-item-qty {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    color: var(--muted);
-    white-space: nowrap;
+  .cart-item-name { font-size: 0.875rem; color: var(--md-on-surface); flex: 1; }
+  .cart-item-qty  {
+    font-size: 0.75rem; color: var(--md-on-surface-variant);
+    font-family: var(--md-font-mono); white-space: nowrap;
   }
   .cart-item-price {
-    font-family: var(--font-mono);
-    font-size: 0.875rem;
-    color: var(--amber);
-    white-space: nowrap;
+    font-size: 0.875rem; color: var(--md-primary);
+    font-family: var(--md-font-mono); white-space: nowrap;
   }
   .cart-empty {
-    text-align: center;
-    color: var(--muted);
-    font-size: 0.875rem;
-    padding: 32px 16px;
+    text-align: center; color: var(--md-on-surface-variant);
+    font-size: 0.875rem; padding: 32px 16px;
   }
   .cart-footer {
-    padding: 20px 24px;
-    border-top: 1px solid var(--border);
+    padding: 16px 20px;
+    border-top: 1px solid var(--md-outline-variant);
   }
   .cart-total-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 16px;
+    display: flex; justify-content: space-between;
+    align-items: baseline; margin-bottom: 14px;
   }
-  .cart-total-label { color: var(--muted); font-size: 0.875rem; }
+  .cart-total-label { color: var(--md-on-surface-variant); font-size: 0.875rem; }
   .cart-total-value {
-    font-family: var(--font-mono);
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--amber);
+    font-family: var(--md-font-mono);
+    font-size: 1.5rem; font-weight: 500;
+    color: var(--md-primary);
     transition: all 0.2s;
   }
 
-  /* Mobile collapse */
-  @media (max-width: 768px) {
+  /* Mobile */
+  @media (max-width: 720px) {
     .menu-layout { grid-template-columns: 1fr; }
     .cart-sidebar {
       position: fixed; bottom: 0; left: 0; right: 0;
-      height: auto; max-height: 50vh;
-      border-left: none; border-top: 1px solid var(--border);
+      height: auto; max-height: 45vh;
+      border-left: none;
+      border-top: 1px solid var(--md-outline-variant);
       top: auto;
     }
     .menu-main { padding-bottom: 220px; }
-    .menu-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   }
 </style>
 {% endblock %}
@@ -265,22 +203,25 @@
 {% block content %}
 <div class="menu-layout">
 
-  <!-- ── Menu Grid ─────────────────────────────────────────── -->
+  <!-- Menu Grid -->
   <div class="menu-main">
     <div class="menu-header">
       <h2>
         {% if order.table_number %}Table {{ order.table_number }}{% else %}Order #{{ order.pk }}{% endif %}
       </h2>
       {% if active_shift %}
-        <span class="shift-badge">🟢 {{ active_shift.name }}</span>
+        <span class="shift-badge">
+          <span class="status-dot dot-paid" style="width:6px;height:6px"></span>
+          {{ active_shift.name }}
+        </span>
       {% endif %}
     </div>
 
-    <!-- Category Filter -->
-    <div class="cat-pills">
-      <span class="cat-pill active" data-cat="all">All</span>
+    <!-- Category filter chips -->
+    <div class="cat-chips">
+      <button class="chip active" data-cat="all">All</button>
       {% for cat in categories %}
-        <span class="cat-pill" data-cat="{{ cat }}">{{ cat }}</span>
+        <button class="chip" data-cat="{{ cat }}">{{ cat }}</button>
       {% endfor %}
     </div>
 
@@ -288,45 +229,40 @@
     <div class="menu-grid" id="menuGrid">
       {% for item in menu_items %}
       <div class="menu-tile" id="tile-{{ item.pk }}" data-cat="{{ item.category }}"
-           style="animation-delay: {{ forloop.counter0 }}0ms">
+           style="animation-delay:{{ forloop.counter0 }}0ms">
 
         {% if item.get_image %}
           <img class="tile-image" src="{{ item.get_image }}" alt="{{ item.name }}"
                onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-          <div class="tile-image-placeholder" style="display:none">🍽</div>
+          <div class="tile-placeholder" style="display:none">🍽</div>
         {% else %}
-          <div class="tile-image-placeholder">🍽</div>
+          <div class="tile-placeholder">🍽</div>
         {% endif %}
 
         <div class="tile-body">
           <div class="tile-name">{{ item.name }}</div>
-          <div class="tile-price">${{ item.price }}</div>
+          <div class="tile-price">Rs. {{ item.price }}</div>
           <div class="tile-controls">
-            <button class="ctrl-btn minus"
-                    onclick="updateItem({{ item.pk }}, -1, this)"
-                    aria-label="Remove one {{ item.name }}">−</button>
+            <button class="ctrl-btn minus" onclick="updateItem({{ item.pk }}, -1, this)">−</button>
             <span class="qty-display" id="qty-{{ item.pk }}">0</span>
-            <button class="ctrl-btn plus"
-                    onclick="updateItem({{ item.pk }}, 1, this)"
-                    aria-label="Add one {{ item.name }}">+</button>
+            <button class="ctrl-btn plus"  onclick="updateItem({{ item.pk }}, 1, this)">+</button>
           </div>
         </div>
       </div>
       {% empty %}
-        <div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--muted)">
-          No menu items yet.
-          <a href="/admin/restaurant/menuitem/add/" class="btn btn-primary mt-2">Add Items</a>
+        <div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--md-on-surface-variant)">
+          No menu items. <a href="/admin/restaurant/menuitem/add/" class="btn btn-filled mt-3">Add Items</a>
         </div>
       {% endfor %}
     </div>
   </div>
 
-  <!-- ── Cart Sidebar ──────────────────────────────────────── -->
+  <!-- Cart Sidebar -->
   <aside class="cart-sidebar">
     <div class="cart-header">
       <h3>
-        {{ staff.name }}'s Order
-        <span class="badge badge-amber" id="itemCountBadge">0 items</span>
+        Order
+        <span class="badge badge-surface" id="itemCountBadge">0 items</span>
       </h3>
     </div>
 
@@ -337,16 +273,20 @@
     <div class="cart-footer">
       <div class="cart-total-row">
         <span class="cart-total-label">Total</span>
-        <span class="cart-total-value" id="cartTotal">${{ order_total|floatformat:2 }}</span>
+        <span class="cart-total-value" id="cartTotal">Rs. {{ order_total|floatformat:0 }}</span>
       </div>
-      <a href="/staff/{{ staff.pk }}/orders/" class="btn btn-ghost" style="width:100%;justify-content:center;margin-bottom:8px">
-        ← Save &amp; Back to Orders
+      <a href="/staff/{{ staff.pk }}/orders/"
+         class="btn btn-outlined"
+         style="width:100%;justify-content:center;margin-bottom:8px">
+        ← Save &amp; Back
       </a>
       <form method="post" action="/order/{{ order.pk }}/request-payment/" id="paymentForm">
         {% csrf_token %}
-        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center"
-                id="requestPayBtn" {% if not order.items.exists %}disabled{% endif %}>
-          💳 Request Payment
+        <button type="submit" class="btn btn-filled"
+                style="width:100%;justify-content:center"
+                id="requestPayBtn"
+                {% if not order.items.exists %}disabled{% endif %}>
+          Request Payment
         </button>
       </form>
     </div>
@@ -358,35 +298,28 @@
 <script>
 const ORDER_ID = {{ order.pk }};
 const CSRF = '{{ csrf_token }}';
-
-// Initial state from server
 const orderMap = {{ order_map|safe }};
 const itemData = {};
 
-// Build item name→price map from DOM
 document.querySelectorAll('.menu-tile').forEach(tile => {
   const id = tile.id.replace('tile-', '');
   itemData[id] = {
-    name: tile.querySelector('.tile-name').textContent.trim(),
-    price: tile.querySelector('.tile-price').textContent.trim(),
+    name:  tile.querySelector('.tile-name').textContent.trim(),
+    price: tile.querySelector('.tile-price').textContent.replace('Rs. ', '').trim(),
   };
-  // Restore initial quantities
   if (orderMap[id]) {
     document.getElementById('qty-' + id).textContent = orderMap[id];
     tile.classList.add('has-items');
   }
 });
-
-// Restore cart display
 rebuildCart();
 
 async function updateItem(menuItemId, delta, btn) {
   const qtyEl = document.getElementById('qty-' + menuItemId);
-  const currentQty = parseInt(qtyEl.textContent) || 0;
-  if (delta < 0 && currentQty === 0) return;
+  const cur   = parseInt(qtyEl.textContent) || 0;
+  if (delta < 0 && cur === 0) return;
 
-  // Optimistic update
-  const newQty = Math.max(0, currentQty + delta);
+  const newQty = Math.max(0, cur + delta);
   qtyEl.textContent = newQty;
   qtyEl.classList.add('bump');
   setTimeout(() => qtyEl.classList.remove('bump'), 200);
@@ -396,9 +329,8 @@ async function updateItem(menuItemId, delta, btn) {
   orderMap[menuItemId] = newQty;
   rebuildCart();
 
-  // API call
   try {
-    const res = await fetch('/api/update-item/', {
+    const res  = await fetch('/api/update-item/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
       body: JSON.stringify({ order_id: ORDER_ID, menu_item_id: menuItemId, delta })
@@ -407,53 +339,44 @@ async function updateItem(menuItemId, delta, btn) {
     qtyEl.textContent = data.quantity;
     orderMap[menuItemId] = data.quantity;
     tile.classList.toggle('has-items', data.quantity > 0);
-    document.getElementById('cartTotal').textContent = '$' + data.order_total.toFixed(2);
-    document.getElementById('itemCountBadge').textContent = data.item_count + ' item' + (data.item_count !== 1 ? 's' : '');
-    // Enable payment button when there are items
+    document.getElementById('cartTotal').textContent = 'Rs. ' + Math.round(data.order_total);
+    document.getElementById('itemCountBadge').textContent =
+      data.item_count + ' item' + (data.item_count !== 1 ? 's' : '');
     const payBtn = document.getElementById('requestPayBtn');
     if (payBtn) payBtn.disabled = (data.item_count === 0);
     rebuildCart();
-  } catch (e) {
-    console.error(e);
-  }
+  } catch (e) { console.error(e); }
 }
 
 function rebuildCart() {
   const container = document.getElementById('cartItems');
-  const empty = document.getElementById('cartEmpty');
-  const entries = Object.entries(orderMap).filter(([,v]) => v > 0);
+  const empty     = document.getElementById('cartEmpty');
+  const entries   = Object.entries(orderMap).filter(([,v]) => v > 0);
 
-  if (entries.length === 0) {
-    empty.style.display = 'block';
-    // Remove old rows
-    container.querySelectorAll('.cart-item').forEach(el => el.remove());
-    return;
-  }
-
-  empty.style.display = 'none';
   container.querySelectorAll('.cart-item').forEach(el => el.remove());
+  if (entries.length === 0) { empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
 
   entries.forEach(([id, qty]) => {
     if (!itemData[id]) return;
-    const price = parseFloat(itemData[id].price.replace('$',''));
-    const sub = (price * qty).toFixed(2);
-    const div = document.createElement('div');
+    const price = parseFloat(itemData[id].price);
+    const sub   = Math.round(price * qty);
+    const div   = document.createElement('div');
     div.className = 'cart-item';
     div.innerHTML = `
       <span class="cart-item-name">${itemData[id].name}</span>
       <span class="cart-item-qty">×${qty}</span>
-      <span class="cart-item-price">$${sub}</span>
-    `;
+      <span class="cart-item-price">Rs. ${sub}</span>`;
     container.appendChild(div);
   });
 }
 
 // Category filter
-document.querySelectorAll('.cat-pill').forEach(pill => {
-  pill.addEventListener('click', () => {
-    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
-    pill.classList.add('active');
-    const cat = pill.dataset.cat;
+document.querySelectorAll('.chip[data-cat]').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip[data-cat]').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    const cat = chip.dataset.cat;
     document.querySelectorAll('.menu-tile').forEach(tile => {
       tile.style.display = (cat === 'all' || tile.dataset.cat === cat) ? '' : 'none';
     });
